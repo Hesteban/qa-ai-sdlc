@@ -1,6 +1,6 @@
 # QA AI SDLC — Delivery Plan & Pilot Bindings
 
-Status: **Delivery Phase 0; Phase 1 is not authorized.**
+Status: **Delivery Phase 0 closed; Delivery Phase 1 implementation complete; QA-lead exit review pending.**
 
 The [Core Process & Contract Specification](qa-ai-sdlc-spec.md) defines normative product-independent rules and artifact contracts. This document defines:
 - **Part I — Delivery Roadmap & Evaluations (Target-Agnostic):** How the QA AI-SDLC tooling, skills, and contracts are built and validated across Phases 0–5.
@@ -21,26 +21,26 @@ Build the QA AI-SDLC incrementally as a thin end-to-end proof before scaling:
 
 ### 2. Proposed defaults to evaluate (`P-*`)
 
-These are candidate defaults, not approved decisions, until the QA lead records acceptance. (`P-03`, `P-04`, `P-07`–`P-09` are unused.)
+These are candidate defaults unless explicitly marked accepted. (`P-03`, `P-04`, `P-07`–`P-09` are unused.)
 
 | ID | Proposed default | Evaluation & confirmation goal |
 | --- | --- | --- |
 | P-01 | Decompose AI capabilities into three skills: `qa-ac-extract` (Phase 2), `qa-test-design` (Phase 3), and `qa-test-implement` (Phase 4). | Confirm boundaries align with Human Gates 1–3 without duplicating deterministic Python validation. |
 | P-02 | Split responsibilities across AI (semantic extraction/design/code), Python (deterministic ingestion, validation, rendering, result processing), and Humans (approvals). | Verify no AI step is used where deterministic code suffices. |
-| P-05 | Evaluate EARS syntax for normalized ACs. | Classify EARS explicitly as **mandatory**, **optional**, or **rejected** based on precision and reviewability without encouraging invented behavior. |
-| P-06 | Evaluate YAML 1.2 + JSON Schema against JSON as the canonical artifact serialization format. | Select **one** canonical format (A-09) based on evidence. |
-| P-10 | Use the draft internal bundle layout (`run-index`, `sources/`, `ac/`, `test-plan/`, `implementation/`, `results/<execution-id>/`) under `qa/runs/<run-id>/`. | Validate missing-file, unlisted-file, rerun preservation, and planning-only guidance placement in Phase 1. |
+| P-05 | **Accepted:** EARS syntax is `optional`, recommended for behavioral ACs where triggers improve reviewability, and never forced on constraints or open questions. | Four Pilot 1 behavioral ACs supported the recommendation; QA lead `Hesteban` approved it on 2026-12-14. It must not encourage invented behavior. |
+| P-06 | **Accepted:** Use deterministic JSON through Python stdlib `json` as the canonical artifact serialization. | Authoritative rule: Core Spec A-09. No YAML comparison spike. |
+| P-10 | Use the draft internal bundle layout (`run-index`, `sources/`, `ac/`, `test-plan/`, `implementation/`, `results/<execution-id>/`) under `qa/runs/<run-id>/`. | Validate missing-file, unlisted-file, rerun preservation, and the approved planning-only layout in Phase 1. |
 
-### 3. Technology & format evaluations
+### 3. Technology & format selections and evaluations
 
-All candidates require small, evidence-based spikes before adoption. Listing a package does not authorize installing it.
+The QA lead has pre-selected the MVP JSON, validation, PDF, and Markdown toolchain below for direct use without side-by-side library benchmarks. Remaining candidates require small, evidence-based spikes before adoption. Listing a package does not authorize installing it.
 
-| Area | Candidates | Evaluation focus |
+| Area | Selection or candidates | Evaluation focus |
 | --- | --- | --- |
-| **Canonical serialization** | JSON vs. YAML 1.2 (`ruamel.yaml` vs. PyYAML) | Reviewability, diff quality, deterministic generation, Unicode/multiline quotations, error reporting, round-trip fidelity (A-09). |
-| **Artifact validation** | `jsonschema` vs. Pydantic | JSON Schema support, deterministic error messages, complexity, and layering. |
-| **PDF extraction** | `pypdf` vs. `pdfplumber` | Selectable-text fidelity, table/layout handling, page references for exact quotations, failure visibility (scanned PDFs/OCR excluded). |
-| **Markdown handling** | Python stdlib vs. `markdown-it-py` | Confirm whether stdlib string/regex handling suffices before adding a dependency. |
+| **Canonical serialization** | **Selected:** JSON via Python stdlib `json` | UTF-8, sorted keys, 2-space indentation, direct Unicode, and deterministic diffs (A-09). |
+| **Artifact validation & models** | **Selected:** Pydantic v2 | Draft schemas plus custom cross-reference and review-state invariants. |
+| **PDF extraction** | **Selected:** `pypdf` | Pure-Python, page-level selectable-text extraction; revisit only if readable-text layout proves unusable. |
+| **Markdown handling** | **Selected:** Python stdlib | No Markdown parser dependency. |
 | **GitHub integration** | Workspace GitHub MCP integration | Issue reading, provenance metadata, human-approved summary/link comments, error behavior (custom Python client excluded). |
 | **Test execution** | `pytest`, `pytest-playwright`, Playwright Python, `httpx` | Component/API requests, browser execution, node IDs, diagnostics, JUnit XML, local reproducibility (A-13). |
 | **Integration orchestration** | Docker Compose / `testcontainers-python` (deferred) | Adopt only if integration testing proves a concrete gap; otherwise use verified setups directly. |
@@ -58,7 +58,7 @@ All candidates require small, evidence-based spikes before adoption. Listing a p
   - Formalize schemas and deterministic validators for common headers, `ac-catalog`, `test-plan`, `test-manifest`, `run-index`, and review-state transitions.
   - Implement deterministic bundle indexing and validation (detecting missing files, unlisted files, and preserving prior `<execution-id>` directories).
   - Resolve the canonical skill installation/reference mechanism from the tooling repo without duplicating skills into target repos.
-  - Complete format (JSON vs. YAML), EARS, PDF/Markdown/validation library, and minimal `pytest`/Playwright JUnit XML spikes.
+  - Apply the selected JSON/Pydantic v2/`pypdf`/stdlib-Markdown toolchain; complete the lightweight EARS check and minimal `pytest`/Playwright JUnit XML spike.
 - **Exit gate:** Both a minimal target-available end-to-end chain and a no-target planning-only blocker run pass structural and traceability checks; canonical format and EARS decisions are recorded.
 
 #### Phase 2 — AC extraction (`qa-ac-extract`)
@@ -82,22 +82,22 @@ All candidates require small, evidence-based spikes before adoption. Listing a p
 ```text
 <artifact-root>/                 # Default: qa/runs
   <run-id>/
-    run-index.<ext>
+    run-index.json
     run-index.md
-    sources/                     # Exact snapshots or immutable references
+    sources/                     # Exact sanitized snapshots or immutable references
     ac/
-      ac-catalog.<ext>
+      ac-catalog.json
       ac-catalog.md
     test-plan/
-      test-plan.<ext>
+      test-plan.json
       test-plan.md
+      testing-guidance.md        # Canonical guidance location, including planning-only runs
       features/                  # Optional .feature files (Phase 5 / A-29 only)
-    implementation/              # Omitted in planning-only runs (see §5)
-      testing-guidance.md
+    implementation/              # Generated test code only; omitted in planning-only runs
       tests/
     results/                     # Omitted in planning-only runs
       <execution-id>/
-        test-manifest.<ext>
+        test-manifest.json
         junit.xml
         logs/                    # Optional sanitized diagnostics
 ```
@@ -134,6 +134,9 @@ Product-agnostic decisions reside in [`docs/qa-ai-sdlc-spec.md` §4](qa-ai-sdlc-
 | A-25 | Two-repo split: `Hesteban/budget-app` for target artifacts; `Hesteban/qa-ai-sdlc` for canonical spec, skills, and tooling. |
 | A-28 | Pilot 1 uses plain `pytest` and Playwright Python; no Gherkin, `pytest-bdd`, `behave`, or `gherkin-official`. |
 | A-29 | Pilot 2 may evaluate `behave` and Gherkin for suitable behavioral scenarios without altering canonical contracts. |
+| A-35 | Use Pydantic v2 for draft artifact models, structural validation, and custom cross-reference/review-state invariants; no comparative validation-library spike. |
+| A-36 | Use `pypdf` for page-level selectable-text extraction; revisit only if readable-text layout proves unusable. Scanned PDFs/OCR remain excluded. |
+| A-37 | Use Python stdlib string/regex handling for Markdown; do not add `markdown-it-py`. |
 
 ### 7. Overall pilot acceptance criteria
 
@@ -146,10 +149,5 @@ The MVP pilot succeeds only when all phases complete and:
 
 ### 8. Open design questions & contract ambiguities to resolve in Phase 1
 
-1. **Pilot-specific open items:** Safe test-level boundaries for `budget-app` (Phase 0); GitHub retention/backup acceptance (Phase 0); selection of Validation Target 2 (Phase 0); canonical format JSON vs. YAML (Phase 1); EARS classification (Phase 1); skill installation/reference mechanism across repos (Phase 1); company-approved AI provider/SDK selection (before Phase 2).
-2. **Contract edge cases to lock in Phase 1 schemas:**
-   - Where `testing-guidance.md` lives during a planning-only run if `implementation/` is omitted.
-   - Whether approving a test plan approves all non-excluded scenarios inside it, and where per-test acceptance is recorded.
-   - Material-edit rules that invalidate prior approvals and require new IDs.
-   - Whether `test-manifest` is created at implementation time and updated per `<execution-id>`, or generated per execution.
-   - How secret redaction interacts with exact input snapshots and quotation verification.
+1. **Pilot-specific open items:** Safe test-level boundaries for `budget-app` (Phase 0); GitHub retention/backup acceptance (Phase 0); selection of Validation Target 2 (Phase 0); company-approved AI provider/SDK selection (before Phase 2). Canonical JSON is resolved under A-09; the EARS decision and cross-repo skill-reference spike are complete and await the Phase 1 exit review.
+2. **Contract edge cases resolved for Phase 1:** Guidance location, scenario/test approval granularity, material-edit invalidation and supersession, per-execution manifest lifecycle, and sanitized exact snapshots are normative in the Core Spec §§3.2–3.7 (A-30–A-34). Phase 1 models and validators must enforce those rules rather than redefine them here.

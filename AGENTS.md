@@ -10,6 +10,8 @@ Before starting any task, read the living specification files in this exact orde
 2. **Pilot Plan & Evaluations** (`docs/pilot-plan.md`) — **Active build roadmap & bindings.** Defines the current delivery phase, technology evaluation criteria, pilot repository bindings, and proposed defaults (`P-*`).
 3. **Session Handoff** (`docs/handoff.md`) — **Live operational state.** Contains current commit SHAs, verified baseline commands, and active phase blockers. Update only point-in-time facts here; promote durable decisions to the Core Spec or Pilot Plan.
 
+For implementation changes, read `docs/architecture.md` after the three documents above. It is the non-normative map of current modules, filesystem effects, and end-to-end data flows; it must not redefine workflow or artifact contracts. `README.md` is the human-oriented entry point, not an authority for process rules.
+
 > **Anti-drift rule:** Keep each rule in one authoritative document. Do not duplicate workflow definitions or contract rules here or create competing design documents.
 
 ---
@@ -55,4 +57,5 @@ When inspecting or running baseline checks in the budget workspace:
 ## 6. Verification
 
 * **Documentation & Spec Changes:** Verify internal links, relative paths, secret redaction, and consistency with `docs/qa-ai-sdlc-spec.md` (single source of truth).
+* **Architecture Maintenance:** Update `docs/architecture.md` when public module boundaries, end-to-end data flows, or filesystem side effects change. Keep normative rules in their authoritative documents.
 * **Tooling & Code Changes (when authorized):** Run focused unit/validation tests for schemas, validators, and bundle index checks before requesting review.

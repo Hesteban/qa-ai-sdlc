@@ -1,6 +1,6 @@
 # QA AI SDLC — Core Process & Contract Specification
 
-Status: Stable process rules and agreed decisions are normative. Skill decomposition, detailed artifact fields, review-state transitions, and the canonical serialization format remain draft or pending as marked. This document contains no pilot execution status or tooling selection.
+Status: Stable process rules and agreed decisions are normative. Skill decomposition and implementation-library selections remain separate pilot concerns. Canonical artifact serialization is JSON. This document contains no pilot execution status.
 
 ## 1. Purpose & Core Principles
 
@@ -40,7 +40,7 @@ In scope:
 - A persistent, indexed artifact bundle for every QA run.
 - Implementation guidance, tests for approved scenarios when a target is available, local execution against a verified setup, runner-generated execution evidence, deterministic result processing, failure classification, and human code review.
 - Human-approved GitHub Issue comments containing generated summaries and artifact links.
-- Selection of exactly one canonical artifact serialization: JSON or YAML. The choice is pending.
+- One canonical JSON artifact serialization and generated human-readable Markdown (§3.2).
 
 Out of scope or deferred:
 
@@ -89,7 +89,7 @@ The AI/deterministic-tooling division is the proposed responsibility split in P-
 - **Issue integration:** Issue reading and posting only the exact human-approved summaries and artifact links.
 - **Humans:** AC approval, test-plan approval, code review, failure acceptance, exact approval of every Issue summary/link comment before posting, and final QA-lead acceptance.
 
-Approval applies at the defined gates; deterministic ingestion, validation, rendering, and result processing do not each require a separate human gate. Required review metadata remains explicit. The allowed review-state values and transition rules are pending contract definition, and no generation or validation step may silently set an artifact to approved.
+Approval applies at the defined gates; deterministic ingestion, validation, rendering, and result processing do not each require a separate human gate. Required review metadata remains explicit. Review states and transitions are defined in §3.2, and no generation or validation step may silently set an artifact or test entry to approved or accepted.
 
 ## 3. Capabilities & Artifact Contracts
 
@@ -105,17 +105,25 @@ The three skills and their names are proposed in P-01, not approved. Their bound
 
 ### 3.2 Common artifact rules
 
-The logical artifact names below are format-neutral. Candidate `.yaml` filenames do not select YAML; A-09 requires an evidence-based choice of exactly one canonical JSON or YAML format, and P-06 remains only a proposal. EARS is likewise pending evaluation under P-05 and is not required by these contracts.
+Canonical artifacts use JSON with `.json` filenames. Serialization is UTF-8 with sorted keys, a 2-space indent, direct non-ASCII characters (`ensure_ascii=False`), and one trailing newline. Human-readable Markdown renderings are generated from the JSON artifacts and must not become independent sources of truth. The accepted P-05 decision classifies EARS as optional; EARS is not required by these contracts.
 
 Every canonical artifact includes:
 
 - `kind`: Artifact type.
-- `schema_version`: Version of the draft contract used to validate it.
-- `artifact_id`: Stable artifact identity.
+- `schema_version`: Version of the contract used to validate it.
+- `artifact_id`: Stable identity of this immutable artifact revision.
 - `review_status`: Human review state; never inferred from origin, generation, validation, collection, or execution.
-- `source_refs`: Upstream sources or artifacts required for traceability.
+- `source_refs`: Upstream sources or exact artifact revisions required for traceability.
+- `supersedes`: Optional predecessor `artifact_id`.
+- `reviewed_by` and `reviewed_at`: Required for `approved` and `rejected` states; retained when an artifact becomes `superseded`.
 
-There is one canonical copy of each artifact. Human-readable renderings are generated from it and must not become independent sources of truth.
+`review_status` is one of `draft`, `approved`, `rejected`, or `superseded`. Allowed transitions are `draft → approved`, `draft → rejected`, `rejected → draft`, and `approved → superseded`. Only an explicit human action may approve or reject. Generation and deterministic validation cannot approve. Review-only metadata changes do not create a new artifact ID.
+
+Once approved, canonical content other than review metadata is immutable. Any such content edit creates a successor with a new `artifact_id`, `review_status: draft`, and `supersedes` set to the predecessor. The predecessor and its review metadata remain preserved; its approval never transfers to the successor. Changes only to generated Markdown presentation are not material. Semantic changes to an AC or scenario require a new AC or scenario ID; purely editorial corrections may retain the entity ID but still require a successor artifact and reapproval.
+
+Downstream artifacts reference exact artifact IDs. Supersession blocks further implementation or acceptance through the old chain until dependent artifacts are revised and reapproved, without erasing historical approvals. A materially different input set or QA-run scope receives a new `run-id` under §3.6.
+
+There is one canonical copy of each artifact revision.
 
 ### 3.3 AC catalog contract
 
@@ -126,11 +134,11 @@ Required content:
 - Normalized statement.
 - Origin: `explicit` or `inferred`.
 - Review status.
-- Source references and exact quotations.
+- Source references and exact quotations from retained sanitized snapshots.
 - Inference rationale for every inferred AC.
 - Open questions.
 
-Normalization must not introduce behavior. Unsupported behavior introduced during normalization must be removed, represented as a visibly inferred AC with rationale, or raised as an open question. Exact quotations and source references must let a reviewer locate and verify the evidence.
+Normalization must not introduce behavior. Unsupported behavior introduced during normalization must be removed, represented as a visibly inferred AC with rationale, or raised as an open question. Exact quotations and source references must let a reviewer locate and verify the evidence in the retained sanitized snapshot.
 
 ### 3.4 Test-plan contract
 
@@ -147,18 +155,25 @@ Required content:
 
 Every scenario links to at least one approved AC. Expected results are observable. Level selection follows risk and effectiveness rather than mechanically duplicating coverage. “TP” means test plan; scenarios derive from ACs, not another TP.
 
-A test plan may be approved before a target exists. Its automation targets are then proposals, and its implementation blocker is explicit. Planning-only runs produce implementation guidance but no test manifest or test code. Optional behavioral documentation never replaces the complete test plan.
+Each scenario has a disposition of `in_scope`, `excluded`, or `deferred`; excluded and deferred scenarios require rationale. Approving a test-plan revision approves every `in_scope` scenario and the recorded exclusions and deferrals in that revision. Only `in_scope` scenarios are implementation-eligible. Test-plan approval does not approve generated test code.
+
+A test plan may be approved before a target exists. Its automation targets are then proposals, and its implementation blocker is explicit. Planning-only runs produce implementation guidance but no test manifest or test code. `test-plan/testing-guidance.md` is the single canonical guidance location in every run and references the approved test-plan revision; it does not add a separate approval gate. The `implementation/` directory is reserved for generated test code and omitted in planning-only runs. Optional behavioral documentation never replaces the complete test plan.
 
 ### 3.5 Test-manifest contract
 
-Required content when implementation occurs:
+Generate one test manifest per execution attempt, including failed collection or failed execution, at `results/<execution-id>/test-manifest.json`. There is no shared implementation-time manifest updated across executions.
+
+Required content:
 
 - Scenario and AC IDs.
 - Test file and runner-specific test node or scenario identity.
-- Implementation status.
-- Local result and failure classification.
+- Implementation status and implementation/code revision.
+- Execution ID, local result, failure classification, and paths to execution evidence.
+- Per-test acceptance status and, when accepted or rejected, reviewer identity and review timestamp.
 
-The manifest supports navigation from each accepted test back to its approved scenario and ACs and forward to local execution evidence. Collection without execution is insufficient for acceptance. Skips and failures remain visible and require explanation or triage.
+Tests known but not run because of collection or setup failures remain marked `not_run`. Execution content is immutable after finalization; only controlled review metadata may subsequently change. A rerun creates a fresh execution directory and manifest without altering earlier attempts. If implementation exists but no execution attempt is possible, the run index records the execution blocker and the tests remain unaccepted; no manifest or result is fabricated.
+
+Each test entry has `acceptance_status` `pending`, `accepted`, or `rejected`. Acceptance requires explicit human review and local execution evidence. The manifest supports navigation from each accepted test back to its approved scenario and ACs and forward to local execution evidence. Collection without execution is insufficient for acceptance. Skips and failures remain visible and require explanation or triage. Test-code changes invalidate that test's acceptance and require fresh execution under a new `execution-id`. The run index never duplicates scenario approvals or per-test acceptance states.
 
 ### 3.6 Run identity, index, and bundle location
 
@@ -185,18 +200,19 @@ Review and approval states remain in their owning artifacts, not copied into the
 - Generate and update the index deterministically after artifacts are added or changed.
 - List every bundle file other than the index itself as an artifact or preserved source input. Validation reports missing and unlisted files.
 - Use bundle-relative paths, never user-specific absolute paths.
-- Never overwrite an earlier execution directory. Preserve earlier results across reruns.
+- Never overwrite an earlier execution directory. Preserve earlier manifests, results, and diagnostics across reruns.
 - Include only directories and outputs that exist or are needed; blocked absence is explained in the index.
-- Preserve exact input snapshots or immutable references subject to the data-safety rules in §1.2.
+- Redact secrets before any snapshot, artifact, generated test, or retained log is persisted. Preserve the original immutable source locator, an exact sanitized snapshot, and non-secret redaction metadata such as location and type. Never retain secret values, reversible encodings, or hashes of individual secrets.
+- Exact quotations match the retained sanitized snapshot verbatim. If redaction removes evidence necessary for an AC, that AC remains unresolved until safe synthetic or otherwise approved evidence replaces it.
 - A local folder alone does not satisfy long-term consultation. After required artifact and code reviews, publish the bundle through a human-reviewed pull request and merge it before posting its Issue link. The repository retention/backup policy must be accepted before preservation is claimed.
 - After merge, verify that the human-readable run-index link resolves. A human must approve the exact Issue summary and link before the comment is posted. Automated branch, file, or pull-request writes require separate authorization for the scoped operation.
 
 ### 3.8 Traceability invariants
 
-- **Source evidence → AC:** Every approved AC has verifiable source references and exact quotations; inferred ACs also have rationale.
-- **AC → scenario:** Every scenario references an approved AC, and the coverage matrix accounts for every approved AC or records an approved exclusion.
-- **Scenario → code:** Every implemented test references its approved scenario and identifies its test file and runner-specific test node or scenario identity.
-- **Code → result:** Every accepted generated test has local execution evidence and a classified outcome.
+- **Source evidence → AC:** Every approved AC has verifiable source references and quotations exact to the retained sanitized snapshots; inferred ACs also have rationale.
+- **AC → scenario:** Every `in_scope` scenario references an approved AC, and the coverage matrix accounts for every approved AC or records an approved exclusion.
+- **Scenario → code:** Every implemented test references its approved `in_scope` scenario and identifies its test file, implementation/code revision, and runner-specific test node or scenario identity.
+- **Code → result:** Every accepted generated test has explicit per-test human acceptance, local execution evidence, and a classified outcome.
 - **Run → artifacts:** The run index accounts for every preserved input and generated artifact, and every indexed path exists and remains consultable.
 - **Review metadata:** Review state is explicit at every gate; schema validity never implies human approval.
 
@@ -214,7 +230,7 @@ This log records durable, product-agnostic decisions. Sections 1–3 contain the
 | A-06 | Initial inputs are GitHub Issues and unstructured documents, including text-based PDF and Markdown. | §1.3 |
 | A-07 | Functional component, integration, and E2E testing are in scope; unit tests are covered elsewhere. | §1.3 |
 | A-08 | Consider all three levels, use the lowest effective level, and record exclusions rather than duplicate coverage. | §2.1, §3.4 |
-| A-09 | Evaluate JSON and YAML and select exactly one canonical artifact format; no selection is made here. | §3.2 |
+| A-09 | Canonical artifacts use deterministic JSON: UTF-8, sorted keys, 2-space indentation, direct Unicode, and one trailing newline. | §3.2 |
 | A-15 | Maintain one coherent living specification, not multiple drifting documents. Stable contracts and pilot/session records may be separate files with one entry point and non-duplicated authority. | §4 |
 | A-17 | Requirement sources, target repositories, and execution setups are independent and may be separate, coincident, or absent during planning. | §1.1 |
 | A-18 | Component testing is black-box testing of one deployable application or service through its public interface with external dependencies simulated; isolated UI-widget tests are excluded, and tools do not determine levels. | §1.3 |
@@ -223,3 +239,8 @@ This log records durable, product-agnostic decisions. Sections 1–3 contain the
 | A-24 | Every run has one persistent, indexed bundle with complete source/output inventory, explicit planning-only blockers, and no overwritten execution results. | §3.6–3.7 |
 | A-26 | The artifact root is configurable and defaults to `qa/runs/<run-id>/`; repository selection and controlled publication follow the configured-source/target rules, with separate evidence repositories only for the stated needs. | §3.6–3.7 |
 | A-27 | AC extraction and test-plan approval work without a target; such runs stop before test-code generation with an explicit blocker. Full execution completion requires executed test code; a planning-only run does not claim it. | §2.1 |
+| A-30 | Test-plan approval covers all `in_scope` scenarios and recorded exclusions/deferrals; per-test acceptance is recorded only in the owning test manifest. | §3.4–3.5 |
+| A-31 | Approved canonical content is immutable. Material edits create new draft artifact revisions with new artifact IDs and explicit supersession; semantic AC/scenario changes require new entity IDs. | §3.2 |
+| A-32 | Each execution attempt has its own manifest and preserved execution directory; reruns never mutate earlier execution content. | §3.5–3.7 |
+| A-33 | Snapshots and quotation evidence are exact after pre-persistence secret redaction; evidence dependent on redacted secrets remains unresolved. | §3.3, §3.7 |
+| A-34 | `test-plan/testing-guidance.md` is the single guidance location; planning-only runs omit implementation code, manifests, and results. | §3.4 |
