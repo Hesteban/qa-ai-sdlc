@@ -14,28 +14,22 @@ The models carry human-review and per-test acceptance metadata, but validation a
 
 ## 2. Contract and traceability validation
 
-A typical caller validates the AC catalog before using it for test-plan and manifest traceability. `validate_test_manifest` revalidates the supplied plan/catalog chain itself.
+A typical caller performs three validation steps in order. The diagram shows only control flow; the table below lists the data supplied at each step.
 
 ```mermaid
-flowchart LR
-    S["Sanitized snapshot texts"] --> AV["validate_ac_catalog"]
-    C["ACCatalog"] --> AV
-    AV -->|"caller proceeds on success"| PV["validate_test_plan"]
-    C --> PV
-    P["TestPlan"] --> PV
-    PV --> MV["validate_test_manifest"]
-    C --> MV
-    P --> MV
-    M["TestManifest"] --> MV
+flowchart TD
+    A["1. Validate AC evidence"] --> B["2. Validate test-plan traceability"]
+    B --> C["3. Validate manifest traceability"]
+    C --> D["Continue with validated in-memory objects"]
 ```
 
-### Inputs and checks
+| Step | Caller-provided data | Main checks |
+| --- | --- | --- |
+| 1. `validate_ac_catalog` | `ACCatalog` and sanitized snapshot texts already loaded by the caller | Evidence sources are declared, snapshots exist, and quotations exactly match the sanitized text. |
+| 2. `validate_test_plan` | `TestPlan` and the same `ACCatalog` | The exact approved catalog revision is referenced, scenario ACs are approved, and coverage is complete and consistent. |
+| 3. `validate_test_manifest` | `TestManifest`, `TestPlan`, and `ACCatalog` | The approved plan has an available target and execution setup, scenarios are eligible, and test AC links stay within scenario links. |
 
-1. **AC evidence:** `validate_ac_catalog` receives snapshot text already loaded by its caller. It rejects undeclared evidence sources, missing snapshots, and quotations that do not exactly match the sanitized text.
-2. **Plan traceability:** `validate_test_plan` requires the exact approved catalog revision, approved AC links for scenarios, and complete coverage whose scenario references and dispositions agree.
-3. **Manifest traceability:** `validate_test_manifest` requires an approved plan with an available target and execution setup. It rejects ineligible scenarios and test AC links outside those declared by the scenario.
-
-Pydantic model construction raises `ValidationError` for structural or model-level invariant failures. Cross-artifact validators raise `ValueError` for the checks above. These functions perform no file reads or writes and do not change review states.
+Any cross-artifact failure raises `ValueError` and stops the caller's sequence. `validate_test_manifest` also calls `validate_test_plan` itself, so step 3 revalidates the plan/catalog chain rather than relying on step 2 having run. Pydantic model construction separately raises `ValidationError` for structural or model-level failures. None of these functions performs file I/O or changes review states.
 
 ## 3. Deterministic bundle indexing
 
@@ -107,3 +101,52 @@ Focused behavior checks live in:
 - `tests/test_bundles.py` for filesystem inventory and rerun behavior.
 - `tests/test_junit.py` for runner outcome conversion and manifest serialization.
 - `tests/test_skill_reference.py` for the static cross-repo reference fixture.
+
+## Annex A. When and why deterministic bundle indexing runs
+
+### Trigger model
+
+The current implementation has no automatic trigger: there is no filesystem watcher, pytest hook, CI integration, or indexing CLI. A caller explicitly invokes `index_bundle(bundle_root, run_index)` after updating the bundle and its `RunIndex` inventory. Artifact IDs and paths are caller-supplied; the indexer does not infer them from filenames.
+
+The intended invocation points are:
+
+1. After preserving source snapshots and generating AC artifacts.
+2. After generating the test plan, rendered Markdown, and testing guidance.
+3. After adding implementation files when they exist.
+4. After every execution attempt adds its manifest and any runner results or diagnostics.
+5. Before publishing the bundle or using its index for navigation.
+
+For example, after a second execution, the caller supplies an index containing both execution records and calls `index_bundle` again. Successful indexing replaces only `run-index.json`; neither execution directory is modified.
+
+### Invocation outcome
+
+```text
+Caller supplies RunIndex + bundle directory
+        ↓
+Sort inventory deterministically
+        ↓
+Scan and validate bundle files
+        ↓
+   Errors?
+   ├─ Yes → raise ValueError; write nothing
+   └─ No  → write run-index.json
+```
+
+### Why it is needed
+
+1. **Complete, navigable bundles:** Indexed snapshots, artifacts, manifests, results, diagnostics, and the human-readable index must exist. Missing paths are reported before publication.
+2. **Accountability for every output:** Files present on disk but absent from the inventory are reported as unlisted, preventing evidence from becoming disconnected from the run.
+3. **Rerun history:** Earlier execution records must remain indexed. If an earlier execution remains on disk but is omitted while indexing a rerun, its files become unlisted and validation stops rather than silently dropping the attempt from bundle navigation.
+4. **Stable review diffs:** Deterministic source, artifact, execution, and diagnostic ordering makes repeated indexing byte-for-byte stable when the inventory has not changed.
+5. **Planning-only honesty:** The filesystem check rejects `implementation/` and `results/`, including empty directories. The `RunIndex` model separately requires explicit blockers and rejects execution records for planning-only runs.
+
+Validation errors use bundle-relative paths, for example:
+
+```text
+missing: test-plan/testing-guidance.md
+unlisted: results/execution-2/junit.xml
+```
+
+### Responsibility boundary
+
+Bundle indexing does not execute tests, parse JUnit XML, infer artifact semantics, approve artifacts or tests, prove application correctness, or publish the bundle. Its narrow responsibility is to maintain a deterministic, complete, bundle-relative inventory while keeping execution history and human acceptance explicit.
