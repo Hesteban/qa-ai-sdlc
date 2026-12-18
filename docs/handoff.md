@@ -54,6 +54,11 @@ Point-in-time operational state for resuming work across sessions. Update this f
 - `src/qa_ai_sdlc/junit.py` parsed `tests/e2e/test_summary.py::test_summary_page_shows_march_2026_report[chromium]` as `passed` into `<temporary-root>/results/execution-1/test-manifest.json`; model validation passed. The structural-spike manifest remains `draft` with per-test acceptance `pending`; synthetic parser tests cover skips, failures, and errors.
 - `fixtures/skill-reference.json` contains only `repo`, full commit SHA, skill path, and version. Its test constructs a commit-pinned raw HTTPS URL for `Hesteban/qa-ai-sdlc`, with no copied skill or submodule. The referenced canonical skill remains Phase 2 work; this spike validates the reference mechanism only.
 - Verified command: `.venv/bin/python -m pytest -q` → **20 passed**, no warnings. Canonical code and tests contain no Pilot 1 domain logic.
+- Architecture-flow integration verification on 2026-12-15:
+  - Pre-edit baseline: `.venv/bin/python -m pytest -q` → **20 passed**, no warnings.
+  - Focused: `.venv/bin/python -m pytest -q tests/test_architecture_flows.py` → **2 passed**, no warnings.
+  - Final full suite: `.venv/bin/python -m pytest -q` → **22 passed**, no warnings.
+  - Synthetic bundle round trips produced byte-identical `run-index.json` files on reindexing; the target-available manifest stayed `draft` with every test `pending`.
 - **Stop point:** Phase 1 implementation is complete. Await `Hesteban`'s Phase 1 exit review; do not start Phase 2.
 
 #### Lightweight EARS evaluation (P-05, accepted)
