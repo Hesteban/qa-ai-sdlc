@@ -64,7 +64,7 @@ A verified execution setup is stable, uses safe test data, and has a checked bas
 | 1 | **Ingest sources** | Ingest GitHub Issues and supporting documents. Preserve source identity and evidence needed for exact quotations. |
 | 2 | **Draft ACs with AI** | Produce the draft AC catalog, distinguish explicit from inferred origin, and record inference rationale and open questions. |
 | 3 | **Validate deterministically** | Validate artifact structure, required fields, references, and traceability. Validation cannot establish semantic correctness or replace review. |
-| 4 | **Human gate 1 — AC approval** | The QA lead reviews evidence, origin, normalization, and inference. Only approved ACs flow into test design. Rejected or unresolved ACs remain blocked or become open questions. |
+| 4 | **Human gate 1 — AC approval** | The QA lead reviews evidence, origin, normalization, and inference. Only approved ACs flow into test design. Rejected ACs remain blocked; open questions follow §2.2. |
 | **Test design and readiness** | | |
 | 5 | **Design tests with AI** | Derive scenarios from approved ACs, assess risk, select the lowest effective level, and record coverage exclusions and rationale. |
 | 6 | **Validate and render** | Deterministically validate structure and traceability and render human-readable outputs. Optional implementation-specific documentation is produced only when separately authorized and never replaces canonical artifacts. |
@@ -90,6 +90,8 @@ The AI/deterministic-tooling division is the proposed responsibility split in P-
 - **Humans:** AC approval, test-plan approval, code review, failure acceptance, exact approval of every Issue summary/link comment before posting, and final QA-lead acceptance.
 
 Approval applies at the defined gates; deterministic ingestion, validation, rendering, and result processing do not each require a separate human gate. Required review metadata remains explicit. Review states and transitions are defined in §3.2, and no generation or validation step may silently set an artifact or test entry to approved or accepted.
+
+Open questions are visible review flags independent of review status. They do not by themselves block AC or catalog approval or progression through the workflow; a human may approve while open questions remain. Their visibility and AC/catalog associations must be preserved.
 
 ## 3. Capabilities & Artifact Contracts
 

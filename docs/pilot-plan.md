@@ -1,6 +1,6 @@
 # QA AI SDLC — Delivery Plan & Pilot Bindings
 
-Status: **Delivery Phase 0 closed; Delivery Phase 1 implementation complete; QA-lead exit review pending.**
+Status: **Delivery Phase 1 closed; Delivery Phase 2 harness workflow and tooling implemented; Human Gate 1 review complete; Phase 3 not authorized.**
 
 The [Core Process & Contract Specification](qa-ai-sdlc-spec.md) defines normative product-independent rules and artifact contracts. This document defines:
 - **Part I — Delivery Roadmap & Evaluations (Target-Agnostic):** How the QA AI-SDLC tooling, skills, and contracts are built and validated across Phases 0–5.
@@ -30,6 +30,9 @@ These are candidate defaults unless explicitly marked accepted. (`P-03`, `P-04`,
 | P-05 | **Accepted:** EARS syntax is `optional`, recommended for behavioral ACs where triggers improve reviewability, and never forced on constraints or open questions. | Four Pilot 1 behavioral ACs supported the recommendation; QA lead `Hesteban` approved it on 2026-12-14. It must not encourage invented behavior. |
 | P-06 | **Accepted:** Use deterministic JSON through Python stdlib `json` as the canonical artifact serialization. | Authoritative rule: Core Spec A-09. No YAML comparison spike. |
 | P-10 | Use the draft internal bundle layout (`run-index`, `sources/`, `ac/`, `test-plan/`, `implementation/`, `results/<execution-id>/`) under `qa/runs/<run-id>/`. | Validate missing-file, unlisted-file, rerun preservation, and the approved planning-only layout in Phase 1. |
+| P-11 | **Accepted for the harness workflow:** The agent harness model performs semantic AC extraction directly through the canonical skill. Repository tooling accepts harness-authored draft JSON; it contains no provider API, SDK, endpoint, API-key, or model-environment configuration. The QA member explicitly selects each source, and only that source's required connector is used. | Issue-only harness execution is complete. PDF-only and mixed-source sessions are nice-to-have checks during later testing phases, not Phase 2 blockers. |
+| P-12 | **Accepted:** Derive stable AC IDs from original/normalized content and artifact IDs from draft catalog content using SHA-256; ignore draft-supplied identity/review metadata and derive evidence paths/locators from sanitized snapshots. | QA lead `Hesteban` accepted the deterministic identity behavior and snapshot-derived locators on 2026-12-18. IDs are stable for identical drafted content, not guaranteed across independently worded drafts. |
+| P-13 | **Accepted for generated AC Markdown:** Centralize exact duplicate open questions, list their explicitly related AC IDs, and preserve catalog-level scope. Catalog-only questions remain `not explicitly assigned`; no applicability is inferred and canonical JSON associations remain unchanged. | Verify duplicate questions appear once, distinct questions remain separate, and rendering does not change canonical JSON or review state. |
 
 ### 3. Technology & format selections and evaluations
 
@@ -62,7 +65,7 @@ The QA lead has pre-selected the MVP JSON, validation, PDF, and Markdown toolcha
 - **Exit gate:** Both a minimal target-available end-to-end chain and a no-target planning-only blocker run pass structural and traceability checks; canonical format and EARS decisions are recorded.
 
 #### Phase 2 — AC extraction (`qa-ac-extract`)
-- **Build / setup deliverables:** Select company-approved AI provider/SDK; build source ingestion (GitHub Issues, Markdown, selectable-text PDF) and `qa-ac-extract` skill + deterministic AC validation and Markdown renderer.
+- **Build / setup deliverables:** Use the agent harness model for semantic extraction; build explicitly selected source ingestion (GitHub Issues, Markdown, selectable-text PDF) and the `qa-ac-extract` skill + deterministic AC validation and Markdown renderer. No repository-level AI provider integration is required.
 - **Exit gate:** Draft ACs include stable IDs, exact quotes, `explicit`/`inferred` flags, rationale, and open questions; QA lead completes Human Gate 1 without unsupported behavior introduced by normalization.
 
 #### Phase 3 — Test design (`qa-test-design`)
@@ -147,7 +150,7 @@ The MVP pilot succeeds only when all phases complete and:
 4. **Controlled publication & preservation:** Run bundles are indexed, preserve prior executions, merge via human-reviewed PR into `qa/runs/<run-id>/`, and link from human-approved Issue comments.
 5. **Explicit QA-lead sign-off:** Limitations are documented and `Hesteban` explicitly accepts MVP completion.
 
-### 8. Open design questions & contract ambiguities to resolve in Phase 1
+### 8. Open design questions & contract ambiguities
 
-1. **Pilot-specific open items:** Safe test-level boundaries for `budget-app` (Phase 0); GitHub retention/backup acceptance (Phase 0); selection of Validation Target 2 (Phase 0); company-approved AI provider/SDK selection (before Phase 2). Canonical JSON is resolved under A-09; the EARS decision and cross-repo skill-reference spike are complete and await the Phase 1 exit review.
-2. **Contract edge cases resolved for Phase 1:** Guidance location, scenario/test approval granularity, material-edit invalidation and supersession, per-execution manifest lifecycle, and sanitized exact snapshots are normative in the Core Spec §§3.2–3.7 (A-30–A-34). Phase 1 models and validators must enforce those rules rather than redefine them here.
+1. **Pilot-specific open items:** Phase 0 is closed and Validation Target 2 remains deferred to Phase 5. Provider/SDK selection is not a Phase 2 blocker under accepted P-11 because the harness supplies the model. Canonical JSON is resolved under A-09; the EARS decision and cross-repo skill-reference spike are complete.
+2. **Contract edge cases resolved for Phase 1:** Guidance location, scenario/test approval granularity, material-edit invalidation and supersession, per-execution manifest lifecycle, and sanitized exact snapshots are normative in the Core Spec §§3.2–3.7 (A-30–A-34). Phase 1 models and validators enforce those rules rather than redefine them here.
