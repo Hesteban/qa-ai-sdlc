@@ -10,7 +10,7 @@ Point-in-time operational state for resuming work across sessions. Update this f
 
 | Item | Location / Identifier | Current state |
 | --- | --- | --- |
-| **QA tooling repo** | `Hesteban/qa-ai-sdlc` (`~/workspace/Personal/qa_aisdlc`) | Phase 2 source ingestion, canonical `qa-ac-extract` skill, deterministic draft generation, validation, rendering, and tests are implemented at base `ec81320`; the two-commit publication sequence is in progress. |
+| **QA tooling repo** | `Hesteban/qa-ai-sdlc` (`~/workspace/Personal/qa_aisdlc`) | Phase 2 implementation and skill-reference commits are local; the skill is pinned to implementation commit `b48618c544a6e562691020555638fa31de0aca28`. Human PR review and normal merge remain pending. |
 | **Validation Target 1** | `Hesteban/budget-app` (`~/workspace/Personal/budget`) | `HEAD -> main, origin/main` at `58fbe3f` (`58fbe3f06c64f68cf702c36c9698a9e4f7b3cb63`, Merge PR `#41`). Read its `AGENTS.md` before changes. |
 | **Pilot 1 inputs** | Issue `Hesteban/budget-app#40`, `docs/requirements/transaction-categorization.md` (merged via PR `#41`), `fixtures/transaction-categorization-march-2026.pdf` | Fictional March 2026 dataset only (settlement oracle: User B owes User A EUR 20.00). |
 | **Artifact root** | `qa/runs/<run-id>/` in `Hesteban/budget-app` | Created on first run and published via human-reviewed PR (not pre-created empty). |
@@ -52,7 +52,7 @@ Point-in-time operational state for resuming work across sessions. Update this f
 - `src/qa_ai_sdlc/bundles.py` writes deterministic canonical `run-index.json` files and validates missing/unlisted files, planning-only absences, and multiple preserved execution directories. Tests also reject execution records or completion fields in planning-only indexes.
 - Real target spike at budget revision `58fbe3f06c64f68cf702c36c9698a9e4f7b3cb63`: `APP_ENV=test .venv/bin/python -m pytest tests/e2e/test_summary.py::test_summary_page_shows_march_2026_report -q --junitxml=<temporary-root>/results/execution-1/junit.xml` → **1 passed**. No production service or external LLM flow was invoked, and no target-repository file changed.
 - `src/qa_ai_sdlc/junit.py` parsed `tests/e2e/test_summary.py::test_summary_page_shows_march_2026_report[chromium]` as `passed` into `<temporary-root>/results/execution-1/test-manifest.json`; model validation passed. The structural-spike manifest remains `draft` with per-test acceptance `pending`; synthetic parser tests cover skips, failures, and errors.
-- `fixtures/skill-reference.json` contains only `repo`, full commit SHA, skill path, and version. Its test constructs a commit-pinned raw HTTPS URL for `Hesteban/qa-ai-sdlc`, with no copied skill or submodule. The Phase 1 spike validated the reference mechanism before the canonical skill existed; publication must advance the pin to a merged revision containing the Phase 2 skill.
+- `fixtures/skill-reference.json` contains only `repo`, full commit SHA, skill path, and version. Its test constructs a commit-pinned raw HTTPS URL for `Hesteban/qa-ai-sdlc`, with no copied skill or submodule. The Phase 1 spike validated the reference mechanism before the canonical skill existed; the Phase 2 pin now targets implementation commit A and will remain reachable after a normal PR merge.
 - Verified command: `.venv/bin/python -m pytest -q` → **20 passed**, no warnings. Canonical code and tests contain no Pilot 1 domain logic.
 - Architecture-flow integration verification on 2026-12-15:
   - Pre-edit baseline: `.venv/bin/python -m pytest -q` → **20 passed**, no warnings.
@@ -79,7 +79,7 @@ Point-in-time operational state for resuming work across sessions. Update this f
 3. [x] Add synthetic tests for stable IDs, exact quotations, inferred rationale, open questions, redaction, malformed drafts, unsupported PDFs, draft-only generation, canonical JSON, and Markdown round trips. Fixed harness-draft fixtures keep tests deterministic; no external model or production service is called.
 4. [x] **Harness alignment:** P-11 now uses the agent harness model directly for semantic extraction, with no repository provider API, SDK, endpoint, API-key, or model-environment configuration. The skill ingests only an explicit QA-member source list and invokes only each selected source's required connector.
 5. [x] **Human Gate 1:** Review the local draft catalog and either approve/reject its ACs or request changes. Phase 3 remains unauthorized.
-6. [ ] **Publication follow-up:** Create implementation commit A containing the skill, advance `fixtures/skill-reference.json` to A in commit B, and publish both through a human-reviewed PR with a normal merge commit. Do not auto-merge.
+6. [ ] **Publication follow-up:** Implementation commit A is `b48618c544a6e562691020555638fa31de0aca28`, and `fixtures/skill-reference.json` is pinned to A in the reference-update commit. Human PR review and a normal merge commit remain pending; do not auto-merge.
 
 #### Phase 2 working state — 2026-12-18
 
@@ -92,4 +92,4 @@ Point-in-time operational state for resuming work across sessions. Update this f
 - Source-mode coverage: the Issue-only harness run is complete. PDF-only and mixed-source harness runs are nice-to-have checks for later testing phases, not Phase 2 blockers.
 - Generated AC Markdown now centralizes exact duplicate open questions with explicit AC relationships under accepted P-13. Catalog-only questions remain visibly unassigned, per-AC presentation repetition is removed, and canonical JSON associations and review states are unchanged. Regenerating Markdown applies this presentation without migrating the canonical artifact.
 - **QA-lead clarification:** Open questions are nonblocking review flags independent of AC/catalog approval. Core Spec §2.2 now records that rule, and the AC contract no longer rejects human-approved ACs with open questions; evidence remains required for approval.
-- **Stop point:** Human Gate 1 review is recorded complete; Phase 3 remains unauthorized. No test design has started. The authorized commit/reference sequence is in progress, but PR review and merge remain pending; no Issue comment or target-repository write was performed.
+- **Stop point:** Human Gate 1 review is recorded complete; Phase 3 remains unauthorized. No test design has started. Local implementation/reference commits are complete, but PR review and merge remain pending; no Issue comment or target-repository write was performed.
