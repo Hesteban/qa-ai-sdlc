@@ -105,7 +105,8 @@ class EvidenceQuote(ContractModel):
 class AcceptanceCriterion(ReviewedModel):
     """One AC with origin, evidence, and unresolved questions kept visible.
 
-    Requires rationale for inferred ACs and evidence with no open questions before approval.
+    Requires rationale for inferred ACs and evidence before approval. Open questions
+    remain independent flags and do not determine approval.
     """
     ac_id: NonEmptyStr
     original_text: Annotated[str, StringConstraints(min_length=1)]
@@ -124,11 +125,8 @@ class AcceptanceCriterion(ReviewedModel):
         )
         if self.origin is Origin.INFERRED and self.inference_rationale is None:
             raise ValueError("inferred ACs require inference_rationale")
-        if self.review_status is ReviewStatus.APPROVED:
-            if not self.evidence:
-                raise ValueError("approved ACs require evidence")
-            if self.open_questions:
-                raise ValueError("approved ACs cannot have unresolved open questions")
+        if self.review_status is ReviewStatus.APPROVED and not self.evidence:
+            raise ValueError("approved ACs require evidence")
         return self
 
 

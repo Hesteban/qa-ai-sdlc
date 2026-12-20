@@ -243,8 +243,14 @@ def test_inferred_and_approved_ac_invariants():
         rebuild(make_catalog().acceptance_criteria[0], origin=Origin.INFERRED)
     with pytest.raises(ValidationError, match="require evidence"):
         rebuild(make_catalog().acceptance_criteria[0], evidence=[])
-    with pytest.raises(ValidationError, match="open questions"):
-        rebuild(make_catalog().acceptance_criteria[0], open_questions=["Unresolved?"])
+    approved = rebuild(
+        make_catalog().acceptance_criteria[0], open_questions=["Unresolved?"]
+    )
+    assert approved.review_status is ReviewStatus.APPROVED
+    assert approved.open_questions == ["Unresolved?"]
+    catalog = rebuild(make_catalog(), open_questions=["Catalog-level question?"])
+    assert catalog.review_status is ReviewStatus.APPROVED
+    assert catalog.open_questions == ["Catalog-level question?"]
 
 
 def test_exact_quotation_must_match_sanitized_snapshot():

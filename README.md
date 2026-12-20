@@ -7,6 +7,8 @@ The repository contains the living specification, artifact contracts, validators
 ## Current Python tooling
 
 - **`contracts.py`** — Pydantic artifact models, human-review and traceability invariants, and canonical JSON serialization.
+- **`sources.py`** — explicitly selected GitHub-MCP Issue, Markdown, and selectable-text PDF snapshots with sanitization and exact evidence locators.
+- **`ac_extract.py`** — harness-authored draft AC validation, stable IDs, canonical JSON, and generated Markdown.
 - **`bundles.py`** — deterministic bundle inventory validation and `run-index.json` generation.
 - **`junit.py`** — conversion of an existing pytest JUnit XML report into a draft test manifest with pending acceptance.
 
@@ -27,9 +29,12 @@ python -m venv .venv
 ```text
 src/qa_ai_sdlc/
   contracts.py       # Pure artifact and traceability contracts
+  sources.py         # Sanitized source ingestion and exact locators
+  ac_extract.py      # Harness draft validation and rendering
   bundles.py         # Bundle filesystem inventory and index writing
   junit.py           # JUnit XML to draft-manifest conversion
-tests/               # Contract, bundle, parser, and fixture checks
+skills/qa-ac-extract/ # Canonical Phase 2 skill; not copied into targets
+tests/               # Contract, ingestion, extraction, bundle, and parser checks
 fixtures/            # Synthetic inputs and reference fixtures
 docs/                # Specifications, roadmap, handoff, and architecture
 ```
