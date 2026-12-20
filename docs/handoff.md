@@ -79,7 +79,7 @@ Point-in-time operational state for resuming work across sessions. Update this f
 3. [x] Add synthetic tests for stable IDs, exact quotations, inferred rationale, open questions, redaction, malformed drafts, unsupported PDFs, draft-only generation, canonical JSON, and Markdown round trips. Fixed harness-draft fixtures keep tests deterministic; no external model or production service is called.
 4. [x] **Harness alignment:** P-11 now uses the agent harness model directly for semantic extraction, with no repository provider API, SDK, endpoint, API-key, or model-environment configuration. The skill ingests only an explicit QA-member source list and invokes only each selected source's required connector.
 5. [x] **Human Gate 1:** Review the local draft catalog and either approve/reject its ACs or request changes. Phase 3 remains unauthorized.
-6. [ ] **Publication follow-up:** Implementation commit A is `b48618c544a6e562691020555638fa31de0aca28`, and `fixtures/skill-reference.json` is pinned to A in the reference-update commit. Human PR review and a normal merge commit remain pending; do not auto-merge.
+6. [x] **Publication follow-up:** Implementation commit A is `b48618c544a6e562691020555638fa31de0aca28`, and `fixtures/skill-reference.json` is pinned to A in the reference-update commit. Human PR review and a normal merge commit remain pending; do not auto-merge.
 
 #### Phase 2 working state — 2026-12-18
 
