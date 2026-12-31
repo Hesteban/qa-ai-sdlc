@@ -159,7 +159,7 @@ Every scenario links to at least one approved AC. Expected results are observabl
 
 Each scenario has a disposition of `in_scope`, `excluded`, or `deferred`; excluded and deferred scenarios require rationale. Approving a test-plan revision approves every `in_scope` scenario and the recorded exclusions and deferrals in that revision. Only `in_scope` scenarios are implementation-eligible. Test-plan approval does not approve generated test code.
 
-A test plan may be approved before a target exists. Its automation targets are then proposals, and its implementation blocker is explicit. Planning-only runs produce implementation guidance but no test manifest or test code. `test-plan/testing-guidance.md` is the single canonical guidance location in every run and references the approved test-plan revision; it does not add a separate approval gate. The `implementation/` directory is reserved for generated test code and omitted in planning-only runs. Optional behavioral documentation never replaces the complete test plan.
+A test plan may be approved before a target exists. Its automation targets are then proposals, and its implementation blocker is explicit. Planning-only runs produce implementation guidance but no test manifest or test code. Once test design produces a test plan, `test-plan/testing-guidance.md` is the single canonical guidance location and references the test-plan revision; it does not add a separate approval gate. Earlier source/AC-only stages do not require guidance. The `implementation/` directory is reserved for generated test code and omitted in planning-only runs. Optional behavioral documentation never replaces the complete test plan.
 
 ### 3.5 Test-manifest contract
 
@@ -193,13 +193,13 @@ The run index must identify:
 - Target-absent status and implementation/execution blockers for planning-only runs; intentionally absent test code and results are not accidental index failures.
 - Every other generated artifact by `artifact_id`, `kind`, and bundle-relative `path`.
 - Every execution ID, when execution occurs, and paths to its test manifest, runner-generated results, and retained diagnostics.
-- The generated human-readable run index used to navigate the bundle.
+- The generated human-readable run index used to navigate the bundle and display the derived current gate, next permitted action, exact active artifact revisions, open questions, and blockers.
 
-Review and approval states remain in their owning artifacts, not copied into the index. The index provides inventory and navigation, not a second source of approval truth.
+Review and approval states remain in their owning artifacts, not copied into `run-index.json`. The canonical index provides inventory and navigation, not a second source of approval truth. `run-index.md` is a generated view that may display review metadata and derive workflow status from the owning artifacts and indexed blockers; it is never an independent or editable approval source.
 
 ### 3.7 Preservation, validation, and publication
 
-- Generate and update the index deterministically after artifacts are added or changed.
+- Generate and update the index deterministically after artifacts or their review metadata are added or changed, including stops at human gates. Refresh both canonical `run-index.json` and derived `run-index.md` so another process can reconstruct the current gate from disk.
 - List every bundle file other than the index itself as an artifact or preserved source input. Validation reports missing and unlisted files.
 - Use bundle-relative paths, never user-specific absolute paths.
 - Never overwrite an earlier execution directory. Preserve earlier manifests, results, and diagnostics across reruns.
@@ -245,4 +245,5 @@ This log records durable, product-agnostic decisions. Sections 1–3 contain the
 | A-31 | Approved canonical content is immutable. Material edits create new draft artifact revisions with new artifact IDs and explicit supersession; semantic AC/scenario changes require new entity IDs. | §3.2 |
 | A-32 | Each execution attempt has its own manifest and preserved execution directory; reruns never mutate earlier execution content. | §3.5–3.7 |
 | A-33 | Snapshots and quotation evidence are exact after pre-persistence secret redaction; evidence dependent on redacted secrets remains unresolved. | §3.3, §3.7 |
-| A-34 | `test-plan/testing-guidance.md` is the single guidance location; planning-only runs omit implementation code, manifests, and results. | §3.4 |
+| A-34 | `test-plan/testing-guidance.md` is the single guidance location once test design produces a plan; planning-only runs omit implementation code, manifests, and results. | §3.4 |
+| A-38 | Refresh canonical inventory and derived human run status after every source, AC, and test-plan artifact/review transition, including human-gate stops. Owning artifacts remain the sole approval truth, and early source/AC-only planning-only indexes may precede testing guidance. | §3.4, §3.6–3.7 |

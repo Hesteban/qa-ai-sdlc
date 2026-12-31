@@ -92,13 +92,17 @@ def make_plan():
             {
                 "scenario_id": "S-1",
                 "ac_ids": ["AC-1"],
+                "review_status": ReviewStatus.APPROVED,
+                "risk_rationale": "A stale value would violate the approved persistence requirement.",
                 "level": "component",
+                "level_rationale": "The public component interface observes persistence without integration or E2E duplication.",
                 "preconditions": ["A value exists."],
                 "actions": ["Save and reload the value."],
                 "expected_results": ["The saved value is unchanged."],
                 "data_needs": ["synthetic-input"],
                 "automation_target": "public interface",
                 "disposition": "in_scope",
+                **REVIEW,
             }
         ],
         "coverage_matrix": [{"ac_id": "AC-1", "scenario_ids": ["S-1"]}],

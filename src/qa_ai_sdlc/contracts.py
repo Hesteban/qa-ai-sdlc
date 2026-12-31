@@ -163,24 +163,32 @@ class ScenarioDisposition(StrEnum):
     DEFERRED = "deferred"
 
 
-class Scenario(ContractModel):
-    """One test scenario with AC links and observable expected results.
+class Scenario(ReviewedModel):
+    """One test scenario with AC links, risk/level rationale, and observable results.
 
     Rejects duplicate AC links and excluded or deferred scenarios without rationale.
+    Scenario review metadata is owned by the test-plan gate, not a separate gate.
     """
     scenario_id: NonEmptyStr
     ac_ids: list[NonEmptyStr] = Field(min_length=1)
+    review_status: ReviewStatus
+    risk_rationale: NonEmptyStr
     level: TestLevel
+    level_rationale: NonEmptyStr
     preconditions: list[NonEmptyStr] = Field(default_factory=list)
     actions: list[NonEmptyStr] = Field(min_length=1)
     expected_results: list[NonEmptyStr] = Field(min_length=1)
-    data_needs: list[NonEmptyStr] = Field(default_factory=list)
+    data_needs: list[NonEmptyStr] = Field(min_length=1)
     automation_target: NonEmptyStr
     disposition: ScenarioDisposition
     disposition_rationale: NonEmptyStr | None = None
 
     @model_validator(mode="after")
     def _validate_scenario(self):
+        self._require_review_metadata(
+            self.review_status
+            in {ReviewStatus.APPROVED, ReviewStatus.REJECTED, ReviewStatus.SUPERSEDED}
+        )
         if len(self.ac_ids) != len(set(self.ac_ids)):
             raise ValueError("scenario AC IDs must be unique")
         if (
@@ -219,6 +227,7 @@ class TestPlan(Artifact):
     scope: NonEmptyStr
     risks: list[NonEmptyStr] = Field(default_factory=list)
     assumptions: list[NonEmptyStr] = Field(default_factory=list)
+    open_questions: list[NonEmptyStr] = Field(default_factory=list)
     environments: list[NonEmptyStr] = Field(default_factory=list)
     test_data: list[NonEmptyStr] = Field(default_factory=list)
     target_available: bool
@@ -246,6 +255,11 @@ class TestPlan(Artifact):
                 raise ValueError("a missing target requires an implementation blocker")
         if not self.execution_setup_available and not self.execution_blockers:
             raise ValueError("an unavailable execution setup requires a blocker")
+        if self.review_status is ReviewStatus.APPROVED and any(
+            scenario.review_status is not ReviewStatus.APPROVED
+            for scenario in self.scenarios
+        ):
+            raise ValueError("an approved test plan requires approved scenarios")
         return self
 
 
@@ -445,8 +459,9 @@ class RunIndex(Artifact):
                 raise ValueError("planning-only run requires implementation and execution blockers")
             if self.executions or self.execution_setups:
                 raise ValueError("planning-only run cannot contain executions or used setups")
-            if "test-plan/testing-guidance.md" not in artifact_paths:
-                raise ValueError("planning-only run requires indexed testing guidance")
+            has_test_plan = any(artifact.kind == "test-plan" for artifact in self.artifacts)
+            if has_test_plan and "test-plan/testing-guidance.md" not in artifact_paths:
+                raise ValueError("a planned run requires indexed testing guidance")
             if any(
                 path.startswith(("implementation/", "results/"))
                 for path in artifact_paths
@@ -535,6 +550,12 @@ def validate_test_plan(plan: TestPlan, catalog: ACCatalog) -> None:
             for scenario in plan.scenarios
         ):
             raise ValueError(f"{ac_id}: excluded coverage cannot have an in-scope scenario")
+
+    for scenario in plan.scenarios:
+        if scenario.disposition is ScenarioDisposition.IN_SCOPE:
+            for ac_id in scenario.ac_ids:
+                if scenario.scenario_id not in coverage[ac_id].scenario_ids:
+                    raise ValueError(f"{ac_id}: scenario is missing from coverage links")
 
 
 def validate_test_manifest(manifest: TestManifest, plan: TestPlan, catalog: ACCatalog) -> None:
