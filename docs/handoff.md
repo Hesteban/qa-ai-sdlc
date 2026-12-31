@@ -1,6 +1,6 @@
 # QA AI SDLC — Session Handoff
 
-Last updated: **2026-12-18** | Current gate: **Delivery Phase 2 harness workflow and tooling implemented → Human Gate 1 review complete; Phase 3 not authorized**
+Last updated: **2026-12-30** | Current gate: **Delivery Phase 3 implementation and Human Gate 2 complete for `test-plan-6826856aada2cd50`; Phase 4 not authorized**
 
 Point-in-time operational state for resuming work across sessions. Update this file at milestone transitions; promote durable rules to [`docs/qa-ai-sdlc-spec.md`](qa-ai-sdlc-spec.md) or [`docs/pilot-plan.md`](pilot-plan.md).
 
@@ -10,7 +10,7 @@ Point-in-time operational state for resuming work across sessions. Update this f
 
 | Item | Location / Identifier | Current state |
 | --- | --- | --- |
-| **QA tooling repo** | `Hesteban/qa-ai-sdlc` (`~/workspace/Personal/qa_aisdlc`) | Phase 2 implementation and skill-reference commits are local; the skill is pinned to implementation commit `b48618c544a6e562691020555638fa31de0aca28`. Human PR review and normal merge remain pending. |
+| **QA tooling repo** | `Hesteban/qa-ai-sdlc` (`~/workspace/Personal/qa_aisdlc`) | Phase 2 is reachable through normal PR #5 merge `c60f3dc42075053f9735aabf48f0c06f0b05ff38`; the AC skill remains pinned to `b48618c544a6e562691020555638fa31de0aca28`. Phase 3 implementation and hardening are on `feat/phase-3-test-design`. |
 | **Validation Target 1** | `Hesteban/budget-app` (`~/workspace/Personal/budget`) | `HEAD -> main, origin/main` at `58fbe3f` (`58fbe3f06c64f68cf702c36c9698a9e4f7b3cb63`, Merge PR `#41`). Read its `AGENTS.md` before changes. |
 | **Pilot 1 inputs** | Issue `Hesteban/budget-app#40`, `docs/requirements/transaction-categorization.md` (merged via PR `#41`), `fixtures/transaction-categorization-march-2026.pdf` | Fictional March 2026 dataset only (settlement oracle: User B owes User A EUR 20.00). |
 | **Artifact root** | `qa/runs/<run-id>/` in `Hesteban/budget-app` | Created on first run and published via human-reviewed PR (not pre-created empty). |
@@ -93,3 +93,33 @@ Point-in-time operational state for resuming work across sessions. Update this f
 - Generated AC Markdown now centralizes exact duplicate open questions with explicit AC relationships under accepted P-13. Catalog-only questions remain visibly unassigned, per-AC presentation repetition is removed, and canonical JSON associations and review states are unchanged. Regenerating Markdown applies this presentation without migrating the canonical artifact.
 - **QA-lead clarification:** Open questions are nonblocking review flags independent of AC/catalog approval. Core Spec §2.2 now records that rule, and the AC contract no longer rejects human-approved ACs with open questions; evidence remains required for approval.
 - **Stop point:** Human Gate 1 review is recorded complete; Phase 3 remains unauthorized. No test design has started. Local implementation/reference commits are complete, but PR review and merge remain pending; no Issue comment or target-repository write was performed.
+
+### Phase 3 checklist (implementation and Human Gate 2 complete)
+
+1. [x] Start from clean merged `main` at `c60f3dc42075053f9735aabf48f0c06f0b05ff38`; verify both Phase 2 commits are reachable, the pinned `qa-ac-extract` skill resolves at implementation commit `b48618c544a6e562691020555638fa31de0aca28`, and the baseline suite passes. Create authorized branch `feat/phase-3-test-design`.
+2. [x] Add canonical `skills/qa-test-design/SKILL.md` and `src/qa_ai_sdlc/test_design.py`. The harness owns semantic design; deterministic tooling owns stable identities, exact catalog references, draft states, coverage validation, canonical JSON, and generated plan/guidance Markdown. No provider integration or target-specific behavior was added.
+3. [x] Extend the existing scenario/plan contracts with review metadata, risk/level rationale, explicit data needs, and plan open questions. Strengthen `validate_test_plan` to reject scenario links omitted from coverage; reuse the existing serializer and bundle indexer.
+4. [x] Add synthetic approved-catalog tests for approval inputs, coverage, dispositions/rationale, observable results, level selection, exclusions, draft-only output, both target modes, planning-only blockers/absences, rendering, and nonblocking open questions.
+5. [x] **Human Gate 2:** Review and approve a concrete draft test-plan revision before any implementation. Phase 4 remains unauthorized.
+6. [x] **Pilot 1 input blocker:** Supply an exact approved Pilot 1 AC-catalog revision with explicit human reviewer identity and timestamp. The previous Issue-only `ac-catalog-ecdb6918fecd207c` remains draft and was not used.
+
+#### Phase 3 working state — 2026-12-30
+
+- Preconditions at clean merged base: `.venv/bin/python -m pytest -q` → **33 passed**, no warnings. PR #5 contains handoff `f0142b90ea9206488200976091b979de4a4cf5b3` and was merged through normal merge commit `c60f3dc`. GitHub has no submitted PR #5 review record; `Hesteban` explicitly directed continuation on 2026-12-30, so no review is inferred or claimed.
+- Draft generation ignores supplied identity/review metadata, derives stable `S-*` scenario and `test-plan-*` artifact IDs, remaps temporary coverage IDs, and carries exact catalog/AC/plan open questions. Plans and scenarios always start as `draft`; validation leaves review states unchanged. Human Gate 2 approves the plan and contained scenarios together.
+- Synthetic draft artifacts are written only to pytest temporary roots as `test-plan/test-plan.json`, `test-plan/test-plan.md`, and `test-plan/testing-guidance.md`. Both target-available and planning-only indexes pass bundle validation. Neither mode creates implementation code, manifests, results, or execution claims during Phase 3; planning-only guidance contains both explicit blockers.
+- Synthetic coverage checks include an `in_scope` component scenario linked to an approved AC, complete coverage, explicit AC exclusion, deferred/excluded rationale, and rejection of missing, unknown, non-`in_scope`, contradictory, and scenario-omitting matrix links. These are tooling fixtures, not Pilot 1 coverage or human approvals.
+- Open questions remain visible and nonblocking. Pilot 1 questions about save failure and concurrent edits remain unresolved; no behavior was inferred. The later Issue-only run `budget-app-issue-40` produced approved catalog `ac-catalog-6df09b1a6750d91d` with seven approved ACs and exact evidence, followed by approved plan `test-plan-6826856aada2cd50` with three approved scenarios, five scenario-covered ACs, and two explicit exclusions. Both canonical artifacts and the plan/catalog chain validated successfully; Human Gate 2 is complete for this revision.
+- Verification: focused `.venv/bin/python -m pytest -q tests/test_test_design.py` → **21 passed**, no warnings. Full `.venv/bin/python -m pytest -q` → **54 passed**, no warnings. `git diff --check` passed.
+- `docs/architecture.md` records the Phase 3 data flow and filesystem effects; P-14 records the durable harness/design decisions. No commit, push, merge, target-repository write, or Issue comment was performed.
+- **Stop point:** Phase 3 and Human Gate 2 are complete for the exact revisions above. The local temporary bundle is not a durable published bundle. Phase 4 implementation still requires separate authorization and target-readiness verification.
+
+### Phase 3 hardening — notation and durable run status (2026-12-30)
+
+- QA lead accepted the evaluation in `docs/test-plan-notation-evaluation.md`. P-15 keeps optional EARS at the AC layer and maps structured scenario preconditions/actions/results to generated `Given`/`When`/`Then`, with `And` for additional steps. Canonical JSON and gates are unchanged; no `.feature` files, Gherkin dependencies, or execution tooling were added.
+- A-38/P-16 now make `run-index.md` the generated human run home. `refresh_run_index` reads current canonical AC/plan artifacts, revalidates their chain, and writes derived current gate, next action, exact revisions, review metadata, sources, questions, and blockers before refreshing canonical `run-index.json`. No derived status or copied approval fields were added to canonical index JSON.
+- Gate derivation covers AC extraction, Human Gate 1, AC/plan rework and supersession, test design, Human Gate 2, planning-only stop, implementation blocked, and implementation readiness. Delivery authorization is never inferred; external blockers can remain in `RunIndex` without editing an approved plan.
+- Planning-only `RunIndex` validation now requires testing guidance once a test-plan artifact exists, while allowing source/AC-only Gate 1 bundles before guidance exists. Implementation/results remain forbidden.
+- Both canonical skills now require index/status refreshes after artifact generation and review-only changes. `qa-ac-extract` also requires explicit run identity and target/planning inventory inputs rather than inferring target availability.
+- Verification: focused `.venv/bin/python -m pytest -q tests/test_test_design.py tests/test_bundles.py tests/test_contracts.py` → **44 passed**, no warnings. Full `.venv/bin/python -m pytest -q` → **59 passed**, no warnings. Disk-only tests reconstruct Gate 1/Gate 2 and produce byte-identical indexes on repeated refresh. Derived status rejects implementation/execution inventories until Phase 4 extends it; low-level JSON indexing remains available.
+- `docs/architecture.md`, `docs/qa-ai-sdlc-spec.md`, `docs/pilot-plan.md`, `README.md`, and the notation evaluation record the implemented boundaries. No commit, push, merge, target-repository write, or Issue comment was performed. Phase 4 remains unauthorized.

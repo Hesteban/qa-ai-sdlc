@@ -11,6 +11,7 @@ Follow the Core Process & Contract Specification in `docs/qa-ai-sdlc-spec.md`; t
 
 - Start with an **explicit source list from the QA member**. Ingest only those sources; do not discover, infer, or add related Issues or documents automatically.
 - Each selected source must identify its type and location: GitHub Issue reference, Markdown text/path/URL, or PDF path. Ask for clarification when a source or required immutable revision is ambiguous.
+- Obtain the run ID and explicitly supplied target/planning mode and blockers needed for the run index. Do not infer target availability; ask if these run-inventory inputs are missing.
 - Use only the connector required by each selected source:
 
 | Selected source | Read path | Ingestion function |
@@ -38,4 +39,5 @@ Follow the Core Process & Contract Specification in `docs/qa-ai-sdlc-spec.md`; t
 4. Use EARS only when it improves behavioral-AC reviewability. Do not force EARS onto constraints or open questions, and do not invent triggers or responses to fit it.
 5. Pass the harness-authored JSON to `qa_ai_sdlc.ac_extract.catalog_from_draft`. It assigns stable AC/artifact IDs, derives page/line locators and snapshot paths, forces draft review states, and validates through the canonical Pydantic contracts. Do not supply or preserve approval metadata.
 6. Generate `ac/ac-catalog.json` and `ac/ac-catalog.md` with `write_ac_artifacts`. The JSON is canonical; Markdown is only its generated review rendering. Its centralized open-question section deduplicates only exact question text, lists explicitly related AC IDs, and leaves catalog-only questions unassigned rather than inferring applicability.
-7. Report the selected source inventory, exact evidence coverage, redactions, validation errors, unsupported inputs, and all unresolved questions. Stop at **Human Gate 1 — AC approval**. Do not design tests or imply that valid drafts are approved.
+7. Create or update the run inventory and call `refresh_run_index` after catalog generation and every review-metadata change. This regenerates canonical `run-index.json` and derived `run-index.md` with the current gate, next action, exact artifact revisions, questions, and blockers. Before a test plan exists, a no-target planning-only index does not require testing guidance.
+8. Report the selected source inventory, exact evidence coverage, redactions, validation errors, unsupported inputs, and all unresolved questions. Stop at **Human Gate 1 — AC approval**. Do not design tests or imply that valid drafts are approved.
